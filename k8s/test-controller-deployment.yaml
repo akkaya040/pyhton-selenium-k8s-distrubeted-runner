@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-controller
+  namespace: selenium-tests
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: test-controller
+  template:
+    metadata:
+      labels:
+        app: test-controller
+    spec:
+      containers:
+        - name: test-controller
+          image: akkaya/insider-ui-tests:latest
+          imagePullPolicy: Always
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "Waiting for Chrome Node..."
+              until nc -z chrome-node 4444; do
+                echo "Chrome node not ready. Retrying..."
+                sleep 2
+              done
+              echo "Chrome Node is ready. Running tests..."
+              pytest -s -v --disable-warnings
+          env:
+            - name: SELENIUM_REMOTE_URL
+              value: "http://chrome-node:4444/wd/hub"
